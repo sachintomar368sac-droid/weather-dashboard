@@ -1,121 +1,67 @@
-const taskInput=document.getElementById("taskInput");
+const apiKey ="86cd54f9b8acf25384c1ae77a4f15ab7";
 
-const addTask=document.getElementById("addTask");
+const cityInput = document.getElementById("city");
+const searchBtn = document.getElementById("searchBtn");
+const weather = document.getElementById("weather");
 
-const taskList=document.getElementById("taskList");
+async function getWeather(city) {
 
-let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+    weather.innerHTML = "<p>Loading...</p>";
 
-function saveTasks(){
+    try {
 
-localStorage.setItem("tasks",JSON.stringify(tasks));
-}
+        const response = await fetch(
+            `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`
+        );
 
-function renderTasks(filter="all"){
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.message);
+        }
 
-taskList.innerHTML="";
+        const data = await response.json();
 
-tasks.forEach((task,index)=>{
+        weather.innerHTML = `
+            <h2>${data.name}, ${data.sys.country}</h2>
 
-if(filter==="active"&&task.completed)return;
+            <img src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png">
 
-if(filter==="completed"&&!task.completed)return;
+            <p><strong>Temperature:</strong> ${data.main.temp} °C</p>
 
-const li=document.createElement("li");
+            <p><strong>Humidity:</strong> ${data.main.humidity}%</p>
 
-const span=document.createElement("span");
+            <p><strong>Wind Speed:</strong> ${data.wind.speed} m/s</p>
 
-span.textContent=task.text;
+            <p><strong>Weather:</strong> ${data.weather[0].description}</p>
+        `;
 
-if(task.completed){
+    } catch (error) {
 
-span.classList.add("completed");
-}
+        weather.innerHTML = `<p style="color:red;">${error.message}</p>`;
 
-span.onclick=()=>{
-
-task.completed=!task.completed;
-
-saveTasks();
-
-renderTasks(filter);
-};
-taskInput.addEventListener("keypress",function(event){
-
-if(event.key==="Enter"){
-
-addTask.click();
+    }
 
 }
 
-});
-const edit=document.createElement("button");
+searchBtn.addEventListener("click", () => {
 
-edit.textContent="Edit";
+    const city = cityInput.value.trim();
 
-edit.onclick=()=>{
+    if (city === "") {
+        alert("Please enter a city name.");
+        return;
+    }
 
-const newTask=prompt("Edit Task",task.text);
-
-if(newTask){
-
-task.text=newTask;
-
-saveTasks();
-
-renderTasks(filter);
-}
-};
-
-const del=document.createElement("button");
-
-del.textContent="Delete";
-
-del.onclick=()=>{
-
-tasks.splice(index,1);
-
-saveTasks();
-
-renderTasks(filter);
-};
-
-li.appendChild(span);
-
-li.appendChild(edit);
-
-li.appendChild(del);
-
-taskList.appendChild(li);
-
-});
-}
-
-addTask.onclick=()=>{
-
-if(taskInput.value==="")return;
-
-tasks.push({
-
-text:taskInput.value,
-
-completed:false
-});
-
-taskInput.value="";
-
-saveTasks();
-
-renderTasks();
-};
-
-document.querySelectorAll(".filters button").forEach(button=>{
-
-button.onclick=()=>{
-
-renderTasks(button.dataset.filter);
-};
+    getWeather(city);
 
 });
 
-renderTasks();
+cityInput.addEventListener("keypress", (e) => {
+
+    if (e.key === "Enter") {
+
+        searchBtn.click();
+
+    }
+
+});
